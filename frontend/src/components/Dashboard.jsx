@@ -12,6 +12,8 @@ import Positions from "./Positions.jsx";
 import QuotePanel from "./QuotePanel.jsx";
 import Watchlist from "./Watchlist.jsx";
 
+const LIVE_MS = 5000; // portafolio en vivo cada 5 segundos
+
 const PERIODS = [
   { id: "1D", label: "● Hoy" },
   { id: "1W", label: "1S" },
@@ -60,13 +62,43 @@ export default function Dashboard({ me, onLogout }) {
     }
   }, [onLogout]);
 
+  // En vivo: saldo, posiciones y órdenes cada 5 s mientras la pestaña está a la vista
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    refresh();
-    const id = setInterval(refresh, 30000);
-    return () => clearInterval(id);
+    let busy = false;
+    const tick = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      await refresh();
+      setUpdatedAt(Date.now());
+      busy = false;
+    };
+    tick();
+    const id = setInterval(tick, LIVE_MS);
+    const clock = setInterval(() => setNow(Date.now()), 1000);
+    const onShow = () => !document.hidden && tick();
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      clearInterval(id);
+      clearInterval(clock);
+      document.removeEventListener("visibilitychange", onShow);
+    };
   }, [refresh]);
 
-  // Gráfica del portafolio; "Hoy" se refresca cada 30 s (en vivo)
+  // En "Hoy", cada lectura en vivo del saldo se suma a la gráfica
+  useEffect(() => {
+    if (period !== "1D" || account?.equity == null || !updatedAt) return;
+    setHistory((h) => {
+      const last = h[h.length - 1];
+      const pt = { t: updatedAt, v: account.equity };
+      if (last && updatedAt - last.t < 4000) return [...h.slice(0, -1), pt];
+      return [...h, pt].slice(-2000);
+    });
+  }, [account, updatedAt, period]);
+  const ago = updatedAt ? Math.max(0, Math.round((now - updatedAt) / 1000)) : null;
+
+  // Gráfica del portafolio; "Hoy" se recarga completa cada minuto y entre medio suma los puntos en vivo
   useEffect(() => {
     let alive = true;
     const load = () =>
@@ -75,7 +107,7 @@ export default function Dashboard({ me, onLogout }) {
         .then((h) => alive && setHistory(h.map((x) => ({ t: x.t * 1000, v: x.equity }))))
         .catch(() => alive && setHistory([]));
     load();
-    const id = period === "1D" ? setInterval(load, 30000) : null;
+    const id = period === "1D" ? setInterval(load, 60000) : null;
     return () => {
       alive = false;
       if (id) clearInterval(id);
@@ -144,7 +176,12 @@ export default function Dashboard({ me, onLogout }) {
           </p>
 
           <section className="card summary">
-            <span className="muted">Valor total del portafolio</span>
+            <div className="live-head">
+              <span className="muted">Valor total del portafolio</span>
+              <span className={`live-badge ${ago != null && ago < 20 ? "on" : ""}`}>
+                {ago == null ? "Conectando…" : ago < 20 ? `EN VIVO · hace ${ago} s` : `Sin conexión · hace ${ago} s`}
+              </span>
+            </div>
             <div className="big mono">{usd(account?.equity)}</div>
             <div className="mono muted">≈ {cop(account?.equity, rate)}</div>
             <div className={`mono ${account?.day_change >= 0 ? "up" : "down"}`}>
