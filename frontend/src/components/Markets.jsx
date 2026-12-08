@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, cop, num, pct, usd } from "../api.js";
 import { CRYPTO, WALL_STREET, WORLD } from "../markets.js";
 import { AssetIcon } from "../icons.jsx";
+import Divisas from "./Divisas.jsx";
 
 const TOP_TABS = [
   { id: "ws", label: "🇺🇸 Wall Street" },
@@ -209,7 +210,7 @@ function CryptoList({ rate, onSelect }) {
   );
 }
 
-// ---------- Página de una bolsa: Acciones | ETF | Cripto ----------
+// ---------- Página de una bolsa: Acciones | ETF | Cripto | Divisas ----------
 function ExchangeView({ market, isUS, rate, onSelect, onBack }) {
   const [sub, setSub] = useState("acciones");
 
@@ -256,7 +257,7 @@ function ExchangeView({ market, isUS, rate, onSelect, onBack }) {
         )}
       </div>
 
-      <div className="seg three">
+      <div className="seg three four">
         <button className={sub === "acciones" ? "on" : ""} onClick={() => setSub("acciones")}>
           Acciones ({counts.acciones})
         </button>
@@ -266,9 +267,14 @@ function ExchangeView({ market, isUS, rate, onSelect, onBack }) {
         <button className={sub === "cripto" ? "on" : ""} onClick={() => setSub("cripto")}>
           Cripto
         </button>
+        <button className={sub === "divisas" ? "on" : ""} onClick={() => setSub("divisas")}>
+          Divisas
+        </button>
       </div>
 
-      {us.error && sub !== "cripto" && <p className="error">{us.error}</p>}
+      {sub === "divisas" && <Divisas embedded />}
+
+      {us.error && sub !== "cripto" && sub !== "divisas" && <p className="error">{us.error}</p>}
 
       {sub === "acciones" && isUS &&
         market.sectors.map((g) => (

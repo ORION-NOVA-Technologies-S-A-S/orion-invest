@@ -51,7 +51,9 @@ function monto(v, codigo) {
   }
 }
 
-export default function Divisas() {
+export default function Divisas({ embedded = false }) {
+  // Dentro de "Invertir" va sin tarjetas propias (ya está dentro de la tarjeta de mercados)
+  const box = embedded ? "fx-block" : "card";
   const [tasas, setTasas] = useState(null); // cuánto vale 1 USD en cada moneda
   const [actualizado, setActualizado] = useState("");
   const [error, setError] = useState("");
@@ -113,11 +115,11 @@ export default function Divisas() {
     </label>
   );
 
-  if (abierta) return <ParDivisa de={abierta} a={base} onVolver={() => setAbierta(null)} />;
+  if (abierta) return <ParDivisa de={abierta} a={base} box={box} onVolver={() => setAbierta(null)} />;
 
   return (
     <>
-      <section className="card">
+      <section className={box}>
         <h2>💱 Conversor de divisas</h2>
         {!tasas && !error && <p className="muted">Cargando tasas…</p>}
         {error && <p className="error banner">{error}</p>}
@@ -155,7 +157,7 @@ export default function Divisas() {
         )}
       </section>
 
-      <section className="card">
+      <section className={box}>
         <div className="fx-head">
           <h2>🌍 Todas las divisas ({codigos.length})</h2>
           {tasas && (
@@ -196,7 +198,7 @@ export default function Divisas() {
   );
 }
 
-function ParDivisa({ de, a, onVolver }) {
+function ParDivisa({ de, a, box = "card", onVolver }) {
   const [periodo, setPeriodo] = useState("1M");
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState("");
@@ -227,7 +229,7 @@ function ParDivisa({ de, a, onVolver }) {
   const sube = (q?.change_pct ?? 0) >= 0;
 
   return (
-    <section className="card">
+    <section className={box}>
       <button className="link back" onClick={onVolver}>
         ← Todas las divisas
       </button>

@@ -479,9 +479,6 @@ input:focus, select:focus, .nova-input textarea:focus { border-color: var(--acce
 .live-badge.on::before { content: "●"; margin-right: 6px; animation: blink 1.2s infinite; }
 .summary .big { transition: color 0.3s; }
 
-/* Menú con 4 secciones */
-.menu { grid-template-columns: repeat(4, 1fr); }
-@media (max-width: 600px) { .menu button { font-size: 0.8rem; padding: 10px 2px; } }
 
 /* Divisas */
 .fx-conv { display: flex; flex-direction: column; gap: 12px; }
@@ -501,3 +498,10 @@ input:focus, select:focus, .nova-input textarea:focus { border-color: var(--acce
 .fx-name .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fx-val { white-space: nowrap; }
 @media (max-width: 600px) { .fx-pair { grid-template-columns: 1fr; } .fx-swap { justify-self: center; } }
+
+/* Acciones | ETF | Cripto | Divisas */
+.seg.four { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 480px) { .seg.four button { font-size: 0.8rem; padding: 8px 2px; } }
+.fx-block { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.fx-block:first-of-type { border-top: none; padding-top: 0; }
+.fx-block h2 { font-size: 0.95rem; color: var(--muted); }
