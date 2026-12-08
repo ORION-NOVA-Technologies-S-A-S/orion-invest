@@ -170,16 +170,28 @@ async function request(method, path, body) {
     err.status = 401;
     throw err;
   }
-  const res = await fetch(`${FN_URL}${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(SERVIDOR === "supabase" ? { apikey: SUPABASE_KEY } : {}),
-      "Content-Type": "application/json",
-      "x-orion-mode": getMode(),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`${FN_URL}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(SERVIDOR === "supabase" ? { apikey: SUPABASE_KEY } : {}),
+        "Content-Type": "application/json",
+        "x-orion-mode": getMode(),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    // Sin respuesta (servidor apagado, reiniciándose o sin internet): mensaje claro en vez de "Failed to fetch"
+    const err = new Error(
+      SERVIDOR === "orion"
+        ? "No hay conexión con el servidor ORION NOVA CLOUD. Revisa que la máquina virtual esté prendida y vuelve a intentar."
+        : "No hay conexión con el servidor. Revisa tu internet y vuelve a intentar."
+    );
+    err.status = 0;
+    throw err;
+  }
   let payload = null;
   try {
     payload = await res.json();
