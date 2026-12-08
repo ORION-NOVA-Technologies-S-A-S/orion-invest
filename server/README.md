@@ -37,6 +37,17 @@ Te pide la contraseña sin mostrarla en pantalla (mínimo 10 caracteres, con let
 le cambia la contraseña y cierra sus sesiones abiertas. También puedes cambiarla desde la web, con el botón
 **Contraseña** junto a **Salir**.
 
+## 2b. Recuperar contraseña por correo
+
+En la pantalla de inicio está **¿Olvidaste tu contraseña?**: llega un enlace al correo que sirve una vez y vence en
+30 minutos. Para que el servidor pueda enviar correos desde el Gmail de la empresa:
+
+1. Entra a myaccount.google.com con `orion.nova.techno@gmail.com` → **Seguridad** → activa la
+   **Verificación en 2 pasos**.
+2. Busca **Contraseñas de aplicaciones**, crea una llamada `Orion Invest` y copia las 16 letras.
+3. En `server/.env` llena `SMTP_PASS=` con esas 16 letras (sin espacios) y revisa `SMTP_USER`.
+4. Reinicia: `docker compose up -d`.
+
 ## 3. Publicarlo en internet con Cloudflare Tunnel
 
 En Cloudflare → **Zero Trust → Networks → Tunnels**, abre el túnel que ya usa `api-alerta` y agrega un

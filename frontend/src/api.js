@@ -41,6 +41,18 @@ function orionAuth() {
   }
   if (session && session.expires_at * 1000 < Date.now()) session = null;
 
+  // Enlace del correo "recuperar contraseña": ...#orion_recovery=<token>
+  let recoveryToken = null;
+  try {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get("orion_recovery")) {
+      recoveryToken = h.get("orion_recovery");
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  } catch {
+    /* sin hash */
+  }
+
   const save = (s) => {
     session = s;
     try {
@@ -91,6 +103,19 @@ function orionAuth() {
       );
       if (error) return { error };
       save(toSession(data)); // el servidor entrega una sesión nueva; las demás quedan cerradas
+      return { error: null };
+    },
+    hasRecoveryToken: () => Boolean(recoveryToken),
+    async requestReset(email) {
+      const { error } = await post("/auth/recuperar", { email });
+      return { error };
+    },
+    async resetPassword(next) {
+      const { data, error } = await post("/auth/restablecer", { token: recoveryToken, clave: next });
+      if (error) return { error };
+      recoveryToken = null;
+      save(toSession(data));
+      emit("SIGNED_IN");
       return { error: null };
     },
     async signOut() {
@@ -179,6 +204,17 @@ export const api = {
   logout: () => supabase.auth.signOut(),
   // Cambiar la contraseña (solo en el servidor propio; en Supabase se hace desde su panel)
   canChangePassword: SERVIDOR === "orion",
+  // "¿Olvidaste tu contraseña?": correo con enlace (solo en el servidor propio)
+  canRecoverPassword: SERVIDOR === "orion",
+  hasRecoveryLink: () => SERVIDOR === "orion" && supabase.auth.hasRecoveryToken(),
+  async requestPasswordReset(email) {
+    const { error } = await supabase.auth.requestReset(email);
+    if (error) throw new Error(error.message);
+  },
+  async resetPassword(next) {
+    const { error } = await supabase.auth.resetPassword(next);
+    if (error) throw new Error(error.message);
+  },
   async changePassword(current, next) {
     if (SERVIDOR !== "orion") throw new Error("En el servidor Supabase la contraseña se cambia desde su panel.");
     const { error } = await supabase.auth.changePassword(current, next);
