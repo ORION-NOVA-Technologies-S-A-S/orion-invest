@@ -22,7 +22,7 @@ function igualSeguro(a: Uint8Array, b: Uint8Array): boolean {
   return d === 0;
 }
 
-async function pbkdf2(clave: string, sal: Uint8Array, iter: number): Promise<Uint8Array> {
+async function pbkdf2(clave: string, sal: Uint8Array<ArrayBuffer>, iter: number): Promise<Uint8Array<ArrayBuffer>> {
   const base = await crypto.subtle.importKey("raw", enc.encode(clave), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: iter }, base, 256);
   return new Uint8Array(bits);
