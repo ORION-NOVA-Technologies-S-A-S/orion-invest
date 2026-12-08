@@ -36,7 +36,7 @@ if (!env("DATABASE_URL")) {
   Deno.exit(1);
 }
 
-const sql = postgres(env("DATABASE_URL"), { max: 5, idle_timeout: 20 });
+const sql = postgres(env("DATABASE_URL"), { max: 5, idle_timeout: 20, onnotice: () => {} });
 const invest = createInvest(sql);
 
 const APP_URL = env("APP_URL", "https://orion-nova-technologies-s-a-s.github.io/orion-invest/");
