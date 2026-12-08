@@ -7,6 +7,17 @@ import LineChart from "./LineChart.jsx";
 
 const FAVORITAS = ["USD", "EUR", "GBP", "JPY", "CNY", "CAD", "CHF", "MXN", "BRL", "ARS", "CLP", "PEN", "AUD"];
 const ESPECIALES = { EUR: "🇪🇺", ANG: "🇨🇼", XCD: "🌎", XAF: "🌍", XOF: "🌍", XPF: "🌏", XDR: "🌐" };
+// ETF de EE. UU. que siguen a cada moneda: estos SÍ se compran en Alpaca
+const ETF_DIVISA = {
+  EUR: { symbol: "FXE", name: "Invesco CurrencyShares Euro" },
+  JPY: { symbol: "FXY", name: "Invesco CurrencyShares Yen japonés" },
+  GBP: { symbol: "FXB", name: "Invesco CurrencyShares Libra esterlina" },
+  CHF: { symbol: "FXF", name: "Invesco CurrencyShares Franco suizo" },
+  CAD: { symbol: "FXC", name: "Invesco CurrencyShares Dólar canadiense" },
+  AUD: { symbol: "FXA", name: "Invesco CurrencyShares Dólar australiano" },
+  USD: { symbol: "UUP", name: "Invesco DB Índice del dólar (sube si el dólar se fortalece)" },
+};
+
 const PERIODOS = [
   { id: "live", label: "● Hoy", dias: 1 },
   { id: "1M", label: "1M", dias: 30 },
@@ -51,7 +62,7 @@ function monto(v, codigo) {
   }
 }
 
-export default function Divisas({ embedded = false }) {
+export default function Divisas({ embedded = false, onSelect }) {
   // Dentro de "Invertir" va sin tarjetas propias (ya está dentro de la tarjeta de mercados)
   const box = embedded ? "fx-block" : "card";
   const [tasas, setTasas] = useState(null); // cuánto vale 1 USD en cada moneda
@@ -115,7 +126,7 @@ export default function Divisas({ embedded = false }) {
     </label>
   );
 
-  if (abierta) return <ParDivisa de={abierta} a={base} box={box} onVolver={() => setAbierta(null)} />;
+  if (abierta) return <ParDivisa de={abierta} a={base} box={box} onSelect={onSelect} onVolver={() => setAbierta(null)} />;
 
   return (
     <>
@@ -173,13 +184,28 @@ export default function Divisas({ embedded = false }) {
             </label>
           )}
         </div>
+        {onSelect && (
+          <div className="fx-etf">
+            <span className="muted small">Invertir en divisas con ETF (se compran en Alpaca):</span>
+            <div className="mk-actions">
+              {Object.entries(ETF_DIVISA).map(([c, e]) => (
+                <button key={c} className="chip-btn ghost" onClick={() => onSelect(e.symbol)}>
+                  {bandera(c)} {c} · {e.symbol}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <input placeholder="Buscar: euro, yen, MXN…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
         <ul className="fx-list">
           {lista.map((c) => (
             <li key={c} onClick={() => setAbierta(c)}>
               <span className="fx-flag">{bandera(c)}</span>
               <span className="fx-name">
-                <strong>{c}</strong>
+                <strong>
+                  {c}
+                  {ETF_DIVISA[c] && <span className="tag">ETF {ETF_DIVISA[c].symbol}</span>}
+                </strong>
                 <span className="muted small">{nombre(c)}</span>
               </span>
               <span className="mono fx-val">{monto(valorEn(c, base), base)}</span>
@@ -191,14 +217,15 @@ export default function Divisas({ embedded = false }) {
         <p className="muted small">
           Tasas de referencia de {"open.er-api.com"}
           {actualizado ? ` · ${new Date(actualizado).toLocaleString("es-CO")}` : ""}. Solo para ver y convertir: Alpaca
-          no permite comprar ni vender divisas.
+          no opera divisas directamente; para invertir usa los ETF de divisas.
         </p>
       </section>
     </>
   );
 }
 
-function ParDivisa({ de, a, box = "card", onVolver }) {
+function ParDivisa({ de, a, box = "card", onSelect, onVolver }) {
+  const etf = ETF_DIVISA[de];
   const [periodo, setPeriodo] = useState("1M");
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState("");
@@ -269,7 +296,28 @@ function ParDivisa({ de, a, box = "card", onVolver }) {
       {puntos.length >= 2 && (
         <LineChart points={puntos} intraday={p.id === "live"} format={(v) => monto(v, a)} />
       )}
-      <p className="muted small">Gráfica de Yahoo Finance. Solo para ver: Alpaca no opera divisas.</p>
+      {etf && onSelect ? (
+        <div className="fx-invest">
+          <div>
+            <strong>Invertir en {nombre(de)}</strong>
+            <p className="muted small">
+              Con el ETF <b>{etf.symbol}</b> ({etf.name}). {de === "USD"
+                ? "Sube cuando el dólar se fortalece frente a otras monedas"
+                : `Sube cuando el ${nombre(de)} se fortalece frente al dólar`}
+              . Se compra en dólares, con tus límites y la confirmación de siempre.
+            </p>
+          </div>
+          <button className="btn primary" onClick={() => onSelect(etf.symbol)}>
+            Invertir en esta moneda
+          </button>
+        </div>
+      ) : (
+        <p className="muted small">
+          No hay un ETF de {nombre(de)} en Alpaca. Puedes invertir en euro, yen, libra, franco suizo, dólar canadiense,
+          dólar australiano o en el índice del dólar.
+        </p>
+      )}
+      <p className="muted small">Gráfica de Yahoo Finance.</p>
     </section>
   );
 }

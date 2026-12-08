@@ -272,7 +272,7 @@ function ExchangeView({ market, isUS, rate, onSelect, onBack }) {
         </button>
       </div>
 
-      {sub === "divisas" && <Divisas embedded />}
+      {sub === "divisas" && <Divisas embedded onSelect={onSelect} />}
 
       {us.error && sub !== "cripto" && sub !== "divisas" && <p className="error">{us.error}</p>}
 
