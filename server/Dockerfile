@@ -6,7 +6,7 @@ WORKDIR /app
 COPY supabase/functions/invest ./supabase/functions/invest
 COPY server ./server
 # Descarga las dependencias al construir la imagen (no en cada arranque)
-RUN deno cache server/main.ts server/usuario.ts && chmod +x server/entrada.sh
+RUN deno cache server/main.ts server/usuario.ts && chmod +x server/entrada.sh && chown -R deno:deno /deno-dir
 
 USER deno
 EXPOSE 8080
