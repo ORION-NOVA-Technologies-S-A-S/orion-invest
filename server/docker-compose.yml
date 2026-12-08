@@ -1,0 +1,39 @@
+# Orion Invest en ORION NOVA CLOUD (máquina virtual Ubuntu).
+# Uso: cd server && cp .env.example .env && (edita .env) && docker compose up -d --build
+name: orion-invest
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orion_invest
+      POSTGRES_USER: orion_invest
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orion_invest -d orion_invest"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Sin puertos publicados: la base solo es visible para la API (red interna de Docker)
+
+  api:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://orion_invest:${DB_PASSWORD}@db:5432/orion_invest
+    depends_on:
+      db:
+        condition: service_healthy
+    # Solo en la máquina (127.0.0.1); a internet sale por Cloudflare Tunnel
+    ports:
+      - "127.0.0.1:${API_PORT:-8090}:8080"
+
+volumes:
+  datos:

@@ -38,7 +38,7 @@ jobs:
         with:
           path: frontend/dist
 
-  # ---------------- CI: Edge Function (Deno) ----------------
+  # ---------------- CI: Backend (Edge Function + servidor propio ORION NOVA CLOUD) ----------------
   function:
     name: Edge Function (Deno)
     runs-on: ubuntu-latest
@@ -51,9 +51,11 @@ jobs:
         with:
           deno-version: v2.x
       - name: Revisión de tipos
-        run: deno check index.ts
+        run: deno check index.ts app.ts ../../../server/main.ts ../../../server/usuario.ts
       - name: Pruebas de reglas de riesgo
         run: deno test risk_test.ts brain_test.ts
+      - name: Pruebas de inicio de sesión del servidor propio
+        run: deno test ../../../server/auth_test.ts
 
   # ---------------- CI: Búsqueda de secretos ----------------
   secrets-scan:

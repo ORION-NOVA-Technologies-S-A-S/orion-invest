@@ -7,9 +7,10 @@ Plataforma web de inversión de **Orion Nova Technologies** para comprar y vende
 | Capa | Tecnología |
 |---|---|
 | Frontend | React 18 + Vite, publicado en GitHub Pages |
-| Backend | Supabase Edge Function `invest` (TypeScript / Deno) |
-| Base de datos | PostgreSQL de Supabase, esquema privado `invest` |
-| Inicio de sesión | Supabase Auth |
+| Servidor principal | **ORION NOVA CLOUD**, el servidor propio de Orion Nova: Deno + PostgreSQL en Docker ([`server/`](server/README.md)) |
+| Servidor de respaldo | Supabase Edge Function `invest` (se usa con `?servidor=supabase`) |
+| Lógica compartida | `supabase/functions/invest/app.ts`: las mismas rutas en los dos servidores |
+| Inicio de sesión | Propio en ORION NOVA CLOUD; Supabase Auth en el respaldo |
 | Broker | Alpaca (acciones, ETF, cripto) |
 | CI/CD | GitHub Actions |
 
@@ -23,7 +24,12 @@ Plataforma web de inversión de **Orion Nova Technologies** para comprar y vende
 - **Origen restringido (CORS):** la función solo responde a la página oficial y a `localhost` para desarrollo.
 - **Auditoría:** cada orden queda en `invest.order_log`, incluidas las rechazadas.
 
-## Configuración (una sola vez)
+## Servidor propio (ORION NOVA CLOUD)
+
+La instalación en la máquina virtual, la creación del usuario, Cloudflare Tunnel y el paso de los datos desde Supabase
+están en [`server/README.md`](server/README.md).
+
+## Configuración del respaldo en Supabase (una sola vez)
 
 ### 1. Secretos de la función en Supabase
 

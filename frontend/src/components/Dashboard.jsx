@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, cop, pct, usd } from "../api.js";
 import Allocation from "./Allocation.jsx";
+import ChangePassword from "./ChangePassword.jsx";
 import LineChart from "./LineChart.jsx";
 import Markets from "./Markets.jsx";
 import ModeSwitch from "./ModeSwitch.jsx";
@@ -101,6 +102,7 @@ export default function Dashboard({ me, onLogout }) {
         </div>
         <div className="user">
           <span className="avatar">{userName.slice(0, 1).toUpperCase()}</span>
+          <ChangePassword />
           <button className="link" onClick={onLogout}>
             Salir
           </button>
