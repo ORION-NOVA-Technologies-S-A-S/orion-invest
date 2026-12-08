@@ -122,3 +122,20 @@ export async function indexQuotes(raw: string | null): Promise<Record<string, In
   const results = await Promise.all(symbols.map(fetchOne));
   return Object.fromEntries(symbols.map((s, i) => [s, results[i]]));
 }
+
+// ---- Divisas (solo para ver y convertir; Alpaca no opera divisas) ----
+const FX_RE = /^[A-Z]{3}$/;
+
+/** Precio y variación del día de un par, por ejemplo EUR → COP (Yahoo usa "EURCOP=X"). */
+export async function fxQuote(from: string, to: string) {
+  if (!FX_RE.test(from) || !FX_RE.test(to)) throw new HttpError(400, "Divisa no válida.");
+  const q = await fetchOne(`${from}${to}=X`);
+  if (!q?.price) throw new HttpError(404, `No hay datos para ${from}/${to}.`);
+  return { par: `${from}/${to}`, price: q.price, prev_close: q.prev_close, change_pct: q.change_pct, source: "yahoo" };
+}
+
+/** Historia de un par para la gráfica. */
+export function fxBars(from: string, to: string, days: number, live = false) {
+  if (!FX_RE.test(from) || !FX_RE.test(to)) throw new HttpError(400, "Divisa no válida.");
+  return yahooBars(`${from}${to}=X`, days, live);
+}

@@ -7,7 +7,7 @@ import { alpacaFor, availableModes, type Mode } from "./alpaca.ts";
 import { type Brain, HORIZON, type Series, type Signal, signalsToday, train, UNIVERSE } from "./brain.ts";
 import { brainSummary, type ChatContext, reply } from "./chat.ts";
 import { buildAlpacaOrder, checkOrder, cleanSymbol, HttpError, parseOrder, type RiskConfig } from "./risk.ts";
-import { indexQuotes, yahooBars, yahooSnapshot, yahooSnapshots } from "./yahoo.ts";
+import { fxBars, fxQuote, indexQuotes, yahooBars, yahooSnapshot, yahooSnapshots } from "./yahoo.ts";
 
 export type Sql = ReturnType<typeof postgres>;
 
@@ -259,6 +259,22 @@ export function createInvest(sql: Sql) {
 
     if (resource === "fx" && m === "GET") return await usdCop();
 
+    // Todas las divisas del mundo: cuánto vale 1 USD en cada una (se guarda 1 hora)
+    if (resource === "divisas" && m === "GET") return await allRates();
+
+    // Un par de divisas: precio, variación y gráfica (ej. ?de=EUR&a=COP&dias=30 o &live=1)
+    if (resource === "divisa" && m === "GET") {
+      const de = (url.searchParams.get("de") ?? "").toUpperCase();
+      const a = (url.searchParams.get("a") ?? "").toUpperCase();
+      const live = url.searchParams.get("live") === "1";
+      const days = Math.min(Math.max(Number(url.searchParams.get("dias") ?? 30) || 30, 5), 1825);
+      const [quote, bars] = await Promise.all([
+        fxQuote(de, a).catch(() => null),
+        fxBars(de, a, days, live),
+      ]);
+      return { quote, bars };
+    }
+
     // Horario de la bolsa de EE. UU. (para avisar cuándo se ejecutan las órdenes pendientes)
     if (resource === "clock" && m === "GET") {
       const c: Any = await alpaca.clock();
@@ -445,6 +461,22 @@ export function createInvest(sql: Sql) {
     await sql`insert into invest.nova_brain (id, trained_at, data) values ('mercado', now(), ${sql.json(data as Any)})
               on conflict (id) do update set trained_at = now(), data = excluded.data`;
     return data;
+  }
+
+  // Tasas de todas las divisas contra el dólar (no requiere claves). Se guarda 1 hora en memoria.
+  let ratesCache: { rates: Record<string, number>; updated: string; at: number } | null = null;
+  async function allRates() {
+    if (!ratesCache || Date.now() - ratesCache.at > 3600_000) {
+      try {
+        const r = await fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(8000) });
+        const d: Any = await r.json();
+        if (!d?.rates || typeof d.rates !== "object") throw new Error("sin tasas");
+        ratesCache = { rates: d.rates, updated: d?.time_last_update_utc ?? new Date().toISOString(), at: Date.now() };
+      } catch {
+        if (!ratesCache) throw new HttpError(502, "No se pudieron obtener las tasas de cambio.");
+      }
+    }
+    return { base: "USD", rates: ratesCache!.rates, updated: ratesCache!.updated, source: "open.er-api.com" };
   }
 
   // Tasa USD/COP de referencia (no requiere claves). Se guarda 1 hora en memoria.

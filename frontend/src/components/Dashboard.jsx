@@ -7,6 +7,7 @@ import Markets from "./Markets.jsx";
 import ModeSwitch from "./ModeSwitch.jsx";
 import DemoReset from "./DemoReset.jsx";
 import NovaChat from "./NovaChat.jsx";
+import Divisas from "./Divisas.jsx";
 import Orders from "./Orders.jsx";
 import Positions from "./Positions.jsx";
 import QuotePanel from "./QuotePanel.jsx";
@@ -161,6 +162,9 @@ export default function Dashboard({ me, onLogout }) {
         >
           📈 Invertir
         </button>
+        <button className={view === "divisas" ? "on" : ""} onClick={() => setView("divisas")}>
+          💱 Divisas
+        </button>
         <button className={view === "nova" ? "on" : ""} onClick={() => setView("nova")}>
           🤖 NOVA
         </button>
@@ -292,6 +296,7 @@ export default function Dashboard({ me, onLogout }) {
       )}
 
       {/* ---------------- NOVA ---------------- */}
+      {view === "divisas" && <Divisas />}
       {view === "nova" && <NovaChat me={me} onOpenAsset={openAsset} />}
 
       <footer className="muted small foot">

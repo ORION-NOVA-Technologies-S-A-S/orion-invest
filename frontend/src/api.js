@@ -249,6 +249,9 @@ export const api = {
   addWatch: (symbol) => request("POST", `/watchlist?symbol=${q(symbol)}`),
   removeWatch: (symbol) => request("DELETE", `/watchlist?symbol=${q(symbol)}`),
   fx: () => request("GET", "/fx"),
+  divisas: () => request("GET", "/divisas"),
+  divisa: (de, a, dias, live = false) =>
+    request("GET", `/divisa?de=${q(de)}&a=${q(a)}&dias=${dias}${live ? "&live=1" : ""}`),
   clock: () => request("GET", "/clock"),
   nova: (message) => request("POST", "/nova", { message }),
   novaBrain: () => request("GET", "/nova/brain"),
